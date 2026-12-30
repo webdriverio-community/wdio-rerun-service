@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 describe('npm package contents', () => {
@@ -115,5 +116,20 @@ describe('npm package contents', () => {
 
         // But they won't be published because files: ["build"] excludes them
         // This test documents that the whitelist is intentional
+    })
+})
+
+describe('CommonJS build', () => {
+    const rootDir = join(import.meta.dirname, '..', '..')
+
+    it('should emit CommonJS syntax so the package can be loaded with require()', () => {
+        const cjsEntry = join(rootDir, 'build', 'cjs', 'index.js')
+        const source = readFileSync(cjsEntry, 'utf8')
+
+        expect(source).not.toMatch(/^\s*(import|export)\s/m)
+
+        const require = createRequire(import.meta.url)
+        const loaded = require(cjsEntry)
+        expect(typeof (loaded.default ?? loaded)).toBe('function')
     })
 })
